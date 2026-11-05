@@ -14,6 +14,7 @@ const RANKS = [
 const DIFFICULTY_LABELS = { '': 'すべて', 1: '初級', 2: '中級', 3: '上級' };
 
 const el = {
+  home: document.getElementById('home'),
   startScreen: document.getElementById('start-screen'),
   quizScreen: document.getElementById('quiz-screen'),
   resultScreen: document.getElementById('result-screen'),
@@ -71,7 +72,7 @@ async function loadQuestion() {
   state.selectedId = null;
   state.hints = [];
   state.hintsShown = 0;
-  el.hint.disabled = true;
+  updateHintButton();
   setAction('answer', '答える', false);
   el.result.hidden = true;
   el.source.hidden = true;
@@ -96,7 +97,7 @@ async function loadQuestion() {
     // textContent で入れる（HTML として解釈させない＝XSS 対策）
     el.opening.textContent = question.openingText;
     state.hints = question.hints;
-    el.hint.disabled = state.hints.length === 0;
+    updateHintButton();
     el.choices.append(...question.choices.map(createChoiceButton));
   } catch (e) {
     el.opening.textContent = '問題を読み込めませんでした。時間をおいて再読み込みしてください。';
@@ -143,7 +144,14 @@ function showHint() {
   span.textContent = `\n${state.hints[state.hintsShown]}`;
   el.opening.append(span);
   state.hintsShown++;
-  el.hint.disabled = state.hintsShown >= state.hints.length;
+  updateHintButton();
+}
+
+// 「ヒント1を見る」→「ヒント2を見る」→「ヒントはここまで」
+function updateHintButton() {
+  const remaining = state.hintsShown < state.hints.length;
+  el.hint.textContent = remaining ? `ヒント${state.hintsShown + 1}を見る` : 'ヒントはここまで';
+  el.hint.disabled = !remaining;
 }
 
 // 選ぶだけ（回答は「答える」ボタンで）。何度でも選び直せる
@@ -302,6 +310,12 @@ el.action.addEventListener('click', () => {
 });
 
 el.retry.addEventListener('click', () => showScreen(el.startScreen));
+
+// タイトルを押すとスタート画面へ。再読み込みせずに切り替えるので、出題済みの記録は残る
+el.home.addEventListener('click', (e) => {
+  e.preventDefault();
+  showScreen(el.startScreen);
+});
 
 // キーボード操作：1〜4 で選択、H でヒント、Enter で「答える／次へ」
 document.addEventListener('keydown', (e) => {
