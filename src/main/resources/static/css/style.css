@@ -115,7 +115,7 @@ body {
 
 /* 書き出し本文。原文の改行を活かし、明朝体で読ませる */
 .opening {
-  margin: 0 0 24px;
+  margin: 0 0 8px;
   padding: 24px;
   background: var(--card);
   border: 1px solid var(--border);
@@ -124,6 +124,32 @@ body {
   font-size: 1.15rem;
   line-height: 2;
   white-space: pre-wrap;
+}
+
+/* ヒントで表示した続きは、書き出しと区別できるよう薄い色にする */
+.hint-text {
+  color: var(--muted);
+}
+
+.hint-row {
+  margin: 0 0 16px;
+  text-align: right;
+}
+
+.secondary {
+  padding: 6px 16px;
+  background: transparent;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.secondary:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .choices {

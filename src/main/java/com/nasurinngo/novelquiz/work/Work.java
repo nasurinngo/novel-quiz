@@ -47,6 +47,10 @@ public class Work {
     @JdbcTypeCode(SqlTypes.ARRAY)
     private List<String> maskedWords;
 
+    // 書き出しの続き（ヒント用）
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    private List<String> hints;
+
     protected Work() {
     }
 
@@ -92,5 +96,9 @@ public class Work {
 
     public List<String> getMaskedWords() {
         return maskedWords;
+    }
+
+    public List<String> getHints() {
+        return hints;
     }
 }

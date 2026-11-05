@@ -29,6 +29,7 @@ class QuizControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.openingText").isNotEmpty())
                 .andExpect(jsonPath("$.token").isNotEmpty())
+                .andExpect(jsonPath("$.hints.length()").value(2))
                 .andExpect(jsonPath("$.choices.length()").value(4))
                 .andExpect(jsonPath("$.choices[0].title").isNotEmpty())
                 .andExpect(jsonPath("$.choices[0].authorName").isNotEmpty())

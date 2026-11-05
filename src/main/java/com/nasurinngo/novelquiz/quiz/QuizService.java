@@ -58,7 +58,11 @@ public class QuizService {
         decoy.ifPresent(d -> choices.add(QuizChoice.from(d)));
         Collections.shuffle(choices);
 
-        return new QuizQuestion(tokenCodec.encode(answer.getId()), mask(answer), choices);
+        return new QuizQuestion(
+                tokenCodec.encode(answer.getId()),
+                mask(answer, answer.getOpeningText()),
+                answer.getHints().stream().map(hint -> mask(answer, hint)).toList(),
+                choices);
     }
 
     public AnswerResult answer(String token, long choiceWorkId) {
@@ -87,14 +91,13 @@ public class QuizService {
     // 伏字は語の長さによらず固定（文字数から答えを推測されないように）
     static final String MASK = "○○";
 
-    /** 書き出しの中の作品名と、作品ごとに指定した語を伏字にする */
-    static String mask(Work work) {
+    /** 文章（書き出しやヒント）の中の作品名と、作品ごとに指定した語を伏字にする */
+    static String mask(Work work, String text) {
         List<String> words = new ArrayList<>(work.getMaskedWords());
         words.add(work.getTitle());
         // 長い語から置換する（短い語が長い語の一部を先に壊さないように）
         words.sort(Comparator.comparingInt(String::length).reversed());
 
-        String text = work.getOpeningText();
         for (String word : words) {
             text = text.replace(word, MASK);
         }

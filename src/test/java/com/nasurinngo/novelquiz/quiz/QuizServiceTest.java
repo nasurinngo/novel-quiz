@@ -33,8 +33,9 @@ class QuizServiceTest {
         assertThat(question.choices()).extracting(QuizChoice::workId)
                 .doesNotHaveDuplicates()
                 .contains(answerId);
-        assertThat(question.openingText())
-                .isEqualTo(QuizService.mask(workRepository.findById(answerId).orElseThrow()));
+        Work answer = workRepository.findById(answerId).orElseThrow();
+        assertThat(question.openingText()).isEqualTo(QuizService.mask(answer, answer.getOpeningText()));
+        assertThat(question.hints()).hasSize(2);
     }
 
     @Test
@@ -90,11 +91,28 @@ class QuizServiceTest {
 
     @Test
     void mask_hidesTitleAndExtraWords() {
-        String rashomon = QuizService.mask(workRepository.findBySlug("rashomon").orElseThrow());
-        assertThat(rashomon).doesNotContain("羅生門").contains("、○○の下で");
+        Work rashomon = workRepository.findBySlug("rashomon").orElseThrow();
+        assertThat(QuizService.mask(rashomon, rashomon.getOpeningText()))
+                .doesNotContain("羅生門").contains("、○○の下で");
 
-        String melos = QuizService.mask(workRepository.findBySlug("hashire-merosu").orElseThrow());
-        assertThat(melos).doesNotContain("メロス").startsWith("○○は激怒した。");
+        Work melos = workRepository.findBySlug("hashire-merosu").orElseThrow();
+        assertThat(QuizService.mask(melos, melos.getOpeningText()))
+                .doesNotContain("メロス").startsWith("○○は激怒した。");
+    }
+
+    @Test
+    void everyWork_hasTwoHintsWithoutAnswerWords() {
+        // ヒントに答え（作品名・伏字指定の語）が残っていないことを全作品で確かめる
+        for (Work work : workRepository.findAll()) {
+            assertThat(work.getHints()).as(work.getSlug()).hasSize(2);
+            for (String hint : work.getHints()) {
+                String masked = QuizService.mask(work, hint);
+                assertThat(masked).as(work.getSlug()).doesNotContain(work.getTitle());
+                for (String word : work.getMaskedWords()) {
+                    assertThat(masked).as(work.getSlug()).doesNotContain(word);
+                }
+            }
+        }
     }
 
     @Test

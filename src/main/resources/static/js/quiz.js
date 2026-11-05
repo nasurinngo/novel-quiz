@@ -22,6 +22,7 @@ const el = {
   progress: document.getElementById('progress'),
   score: document.getElementById('score'),
   opening: document.getElementById('opening'),
+  hint: document.getElementById('hint'),
   choices: document.getElementById('choices'),
   action: document.getElementById('action'),
   result: document.getElementById('result'),
@@ -39,7 +40,10 @@ const state = {
   mode: 'answer',
   // 選択中（まだ回答していない）の作品 id
   selectedId: null,
-  // このセットで回答した問題 { correct, answer, sourceUrl }
+  // この問題のヒント（書き出しの続き）と、表示した数
+  hints: [],
+  hintsShown: 0,
+  // このセットで回答した問題 { correct, answer, sourceUrl, hintsUsed }
   history: [],
   // 出題済みの作品 id。セットをまたいで引き継ぎ、サーバーに送って同じ作品を避けてもらう
   seen: new Set(),
@@ -65,6 +69,9 @@ function startSet() {
 
 async function loadQuestion() {
   state.selectedId = null;
+  state.hints = [];
+  state.hintsShown = 0;
+  el.hint.disabled = true;
   setAction('answer', '答える', false);
   el.result.hidden = true;
   el.source.hidden = true;
@@ -88,6 +95,8 @@ async function loadQuestion() {
     state.token = question.token;
     // textContent で入れる（HTML として解釈させない＝XSS 対策）
     el.opening.textContent = question.openingText;
+    state.hints = question.hints;
+    el.hint.disabled = state.hints.length === 0;
     el.choices.append(...question.choices.map(createChoiceButton));
   } catch (e) {
     el.opening.textContent = '問題を読み込めませんでした。時間をおいて再読み込みしてください。';
@@ -124,6 +133,19 @@ function createChoiceButton(choice, index) {
   return button;
 }
 
+// 書き出しの続きを1文ずつ足す
+function showHint() {
+  if (state.mode !== 'answer' || state.hintsShown >= state.hints.length) {
+    return;
+  }
+  const span = document.createElement('span');
+  span.className = 'hint-text';
+  span.textContent = `\n${state.hints[state.hintsShown]}`;
+  el.opening.append(span);
+  state.hintsShown++;
+  el.hint.disabled = state.hintsShown >= state.hints.length;
+}
+
 // 選ぶだけ（回答は「答える」ボタンで）。何度でも選び直せる
 function select(workId) {
   state.selectedId = workId;
@@ -136,6 +158,7 @@ function select(workId) {
 async function answer(workId) {
   // 通信中に連打されても二重に回答しないよう、まずボタンを止める
   el.action.disabled = true;
+  el.hint.disabled = true;
   const buttons = [...el.choices.querySelectorAll('.choice')];
   buttons.forEach((b) => {
     b.disabled = true;
@@ -161,7 +184,12 @@ async function answer(workId) {
   }
 
   rememberSeen(result.answer.workId);
-  state.history.push({ correct: result.correct, answer: result.answer, sourceUrl: result.sourceUrl });
+  state.history.push({
+    correct: result.correct,
+    answer: result.answer,
+    sourceUrl: result.sourceUrl,
+    hintsUsed: state.hintsShown,
+  });
 
   // 伏字を外して原文を見せる
   el.opening.textContent = result.openingText;
@@ -210,13 +238,15 @@ function showFinalResult() {
   const correct = state.history.filter((h) => h.correct).length;
   const rank = RANKS.find((r) => correct >= r.min).title;
   const difficulty = DIFFICULTY_LABELS[el.difficulty.value];
+  const hintsUsed = state.history.reduce((sum, h) => sum + h.hintsUsed, 0);
+  const hintNote = hintsUsed > 0 ? `（ヒント${hintsUsed}回）` : '';
 
-  el.finalScore.textContent = `${QUESTIONS_PER_SET}問中 ${correct}問正解！`;
+  el.finalScore.textContent = `${QUESTIONS_PER_SET}問中 ${correct}問正解！${hintNote}`;
   el.rank.textContent = rank;
 
   el.history.replaceChildren(...state.history.map(createHistoryItem));
 
-  const text = `小説書き出しクイズ【${difficulty}】${QUESTIONS_PER_SET}問中${correct}問正解！ 称号：${rank}`;
+  const text = `小説書き出しクイズ【${difficulty}】${QUESTIONS_PER_SET}問中${correct}問正解！${hintNote} 称号：${rank}`;
   const shareParams = new URLSearchParams({
     text,
     url: `${location.origin}/`,
@@ -246,10 +276,18 @@ function createHistoryItem(h) {
   author.textContent = h.answer.authorName;
 
   li.append(mark, link, author);
+  if (h.hintsUsed > 0) {
+    const hint = document.createElement('span');
+    hint.className = 'history-author';
+    hint.textContent = `ヒント${h.hintsUsed}`;
+    li.append(hint);
+  }
   return li;
 }
 
 el.start.addEventListener('click', startSet);
+
+el.hint.addEventListener('click', showHint);
 
 el.action.addEventListener('click', () => {
   if (state.mode === 'answer') {
@@ -265,7 +303,7 @@ el.action.addEventListener('click', () => {
 
 el.retry.addEventListener('click', () => showScreen(el.startScreen));
 
-// キーボード操作：1〜4 で選択、Enter で「答える／次へ」
+// キーボード操作：1〜4 で選択、H でヒント、Enter で「答える／次へ」
 document.addEventListener('keydown', (e) => {
   if (el.quizScreen.hidden || e.isComposing || e.ctrlKey || e.altKey || e.metaKey) {
     return;
@@ -276,6 +314,10 @@ document.addEventListener('keydown', (e) => {
     if (!el.action.disabled) {
       el.action.click();
     }
+    return;
+  }
+  if (e.key === 'h' || e.key === 'H') {
+    showHint();
     return;
   }
   const index = Number(e.key) - 1;
