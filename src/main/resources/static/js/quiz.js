@@ -1,23 +1,58 @@
 'use strict';
 
+const QUESTIONS_PER_SET = 10;
+
+// 正解数の下限と称号（上から順に判定）
+const RANKS = [
+  { min: 10, title: '文豪' },
+  { min: 8, title: '書痴' },
+  { min: 5, title: '読書家' },
+  { min: 2, title: '積読家' },
+  { min: 0, title: '未読の人' },
+];
+
+const DIFFICULTY_LABELS = { '': 'すべて', 1: '初級', 2: '中級', 3: '上級' };
+
 const el = {
+  startScreen: document.getElementById('start-screen'),
+  quizScreen: document.getElementById('quiz-screen'),
+  resultScreen: document.getElementById('result-screen'),
   difficulty: document.getElementById('difficulty'),
+  start: document.getElementById('start'),
+  progress: document.getElementById('progress'),
   score: document.getElementById('score'),
   opening: document.getElementById('opening'),
   choices: document.getElementById('choices'),
   result: document.getElementById('result'),
   source: document.getElementById('source'),
   next: document.getElementById('next'),
+  finalScore: document.getElementById('final-score'),
+  rank: document.getElementById('rank'),
+  history: document.getElementById('history'),
+  share: document.getElementById('share'),
+  retry: document.getElementById('retry'),
 };
 
 const state = {
   token: null,
   answered: false,
-  total: 0,
-  correct: 0,
-  // 出題済みの作品 id。サーバーに送って同じ作品を避けてもらう
+  // このセットで回答した問題 { correct, answer, sourceUrl }
+  history: [],
+  // 出題済みの作品 id。セットをまたいで引き継ぎ、サーバーに送って同じ作品を避けてもらう
   seen: new Set(),
 };
+
+function showScreen(screen) {
+  for (const s of [el.startScreen, el.quizScreen, el.resultScreen]) {
+    s.hidden = (s !== screen);
+  }
+}
+
+function startSet() {
+  state.history = [];
+  showScreen(el.quizScreen);
+  loadQuestion();
+}
 
 async function loadQuestion() {
   state.answered = false;
@@ -26,6 +61,7 @@ async function loadQuestion() {
   el.next.hidden = true;
   el.choices.replaceChildren();
   el.opening.textContent = '読み込み中…';
+  updateStatus();
 
   const params = new URLSearchParams();
   if (el.difficulty.value) {
@@ -47,6 +83,12 @@ async function loadQuestion() {
   } catch (e) {
     el.opening.textContent = '問題を読み込めませんでした。時間をおいて再読み込みしてください。';
   }
+}
+
+function updateStatus() {
+  const correct = state.history.filter((h) => h.correct).length;
+  el.progress.textContent = `${Math.min(state.history.length + 1, QUESTIONS_PER_SET)} / ${QUESTIONS_PER_SET}問目`;
+  el.score.textContent = `${correct}問正解`;
 }
 
 function createChoiceButton(choice) {
@@ -85,21 +127,18 @@ async function answer(workId) {
       body: JSON.stringify({ token: state.token, workId }),
     });
     if (!res.ok) {
-      // サーバー再起動などでトークンが無効になった場合
-      showResult('この問題は無効になりました。次の問題へ進んでください。', null);
+      // サーバー再起動などでトークンが無効になった場合。この問題は数えずに出し直す
+      showResult('この問題は無効になりました。別の問題を出します。', null, '別の問題へ');
       return;
     }
     result = await res.json();
   } catch (e) {
-    showResult('通信に失敗しました。次の問題へ進んでください。', null);
+    showResult('通信に失敗しました。別の問題を出します。', null, '別の問題へ');
     return;
   }
 
-  // 出題済みの作品がまた出た＝サーバー側で一巡した。記録をリセットする
-  if (state.seen.has(result.answer.workId)) {
-    state.seen.clear();
-  }
-  state.seen.add(result.answer.workId);
+  rememberSeen(result.answer.workId);
+  state.history.push({ correct: result.correct, answer: result.answer, sourceUrl: result.sourceUrl });
 
   // 伏字を外して原文を見せる
   el.opening.textContent = result.openingText;
@@ -117,30 +156,90 @@ async function answer(workId) {
     }
   }
 
-  state.total++;
-  if (result.correct) {
-    state.correct++;
-  }
-  el.score.textContent = `${state.total}問中 ${state.correct}問正解`;
-
   const answerLabel = `『${result.answer.title}』（${result.answer.authorName}）`;
-  showResult(result.correct ? `正解！ ${answerLabel}` : `残念… 正解は ${answerLabel}`, result.correct);
+  const isLast = state.history.length >= QUESTIONS_PER_SET;
+  showResult(
+    result.correct ? `正解！ ${answerLabel}` : `残念… 正解は ${answerLabel}`,
+    result.correct,
+    isLast ? '結果を見る' : '次の問題へ');
+  el.score.textContent = `${state.history.filter((h) => h.correct).length}問正解`;
 }
 
-function showResult(message, correct) {
+function rememberSeen(workId) {
+  // 出題済みの作品がまた出た＝サーバー側で一巡した。
+  // このセットの作品だけ残して記録をリセットする（同じセット内で重複させないため）
+  if (state.seen.has(workId)) {
+    state.seen = new Set(state.history.map((h) => h.answer.workId));
+  }
+  state.seen.add(workId);
+}
+
+function showResult(message, correct, nextLabel) {
   el.result.textContent = message;
   el.result.classList.toggle('is-correct', correct === true);
   el.result.classList.toggle('is-wrong', correct === false);
   el.result.hidden = false;
+  el.next.textContent = nextLabel;
   el.next.hidden = false;
   el.next.focus();
 }
 
-el.next.addEventListener('click', loadQuestion);
+function showFinalResult() {
+  const correct = state.history.filter((h) => h.correct).length;
+  const rank = RANKS.find((r) => correct >= r.min).title;
+  const difficulty = DIFFICULTY_LABELS[el.difficulty.value];
+
+  el.finalScore.textContent = `${QUESTIONS_PER_SET}問中 ${correct}問正解！`;
+  el.rank.textContent = rank;
+
+  el.history.replaceChildren(...state.history.map(createHistoryItem));
+
+  const text = `小説書き出しクイズ【${difficulty}】${QUESTIONS_PER_SET}問中${correct}問正解！ 称号：${rank}`;
+  const shareParams = new URLSearchParams({
+    text,
+    url: `${location.origin}/`,
+    hashtags: '小説書き出しクイズ',
+  });
+  el.share.href = `https://twitter.com/intent/tweet?${shareParams}`;
+
+  showScreen(el.resultScreen);
+}
+
+function createHistoryItem(h) {
+  const li = document.createElement('li');
+  li.className = h.correct ? 'is-correct' : 'is-wrong';
+
+  const mark = document.createElement('span');
+  mark.className = 'history-mark';
+  mark.textContent = h.correct ? '○' : '×';
+
+  const link = document.createElement('a');
+  link.href = h.sourceUrl;
+  link.target = '_blank';
+  link.rel = 'noopener';
+  link.textContent = `『${h.answer.title}』`;
+
+  const author = document.createElement('span');
+  author.className = 'history-author';
+  author.textContent = h.answer.authorName;
+
+  li.append(mark, link, author);
+  return li;
+}
+
+el.start.addEventListener('click', startSet);
+
+el.next.addEventListener('click', () => {
+  if (state.history.length >= QUESTIONS_PER_SET) {
+    showFinalResult();
+  } else {
+    loadQuestion();
+  }
+});
+
+el.retry.addEventListener('click', () => showScreen(el.startScreen));
+
 el.difficulty.addEventListener('change', () => {
   // 難易度が変わったら出題範囲も変わるので、記録をリセット
   state.seen.clear();
-  loadQuestion();
 });
-
-loadQuestion();

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>小説書き出しクイズ</title>
-  <meta name="description" content="名作小説の書き出しを読んで、作品名と著者を当てる4択クイズ。">
+  <meta name="description" content="名作小説の書き出しを読んで、作品名と著者を当てる4択クイズ。全10問。">
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
@@ -14,26 +14,51 @@
   </header>
 
   <main class="quiz">
-    <div class="toolbar">
-      <label>
-        難易度
-        <select id="difficulty">
-          <option value="">すべて</option>
-          <option value="1">初級</option>
-          <option value="2">中級</option>
-          <option value="3">上級</option>
-        </select>
-      </label>
-      <p id="score" class="score">0問中 0問正解</p>
-    </div>
+    <!-- スタート画面 -->
+    <section id="start-screen">
+      <p>名作小説の書き出しを読んで、作品と著者を4択で当ててください。全10問です。</p>
+      <p>
+        <label>
+          難易度
+          <select id="difficulty">
+            <option value="">すべて</option>
+            <option value="1">初級</option>
+            <option value="2">中級</option>
+            <option value="3">上級</option>
+          </select>
+        </label>
+      </p>
+      <button id="start" class="primary" type="button">はじめる</button>
+    </section>
 
-    <blockquote id="opening" class="opening">読み込み中…</blockquote>
+    <!-- 問題画面 -->
+    <section id="quiz-screen" hidden>
+      <div class="toolbar">
+        <p id="progress" class="progress"></p>
+        <p id="score" class="score"></p>
+      </div>
 
-    <div id="choices" class="choices"></div>
+      <blockquote id="opening" class="opening"></blockquote>
 
-    <p id="result" class="result" hidden></p>
-    <p class="source-link"><a id="source" href="#" target="_blank" rel="noopener" hidden></a></p>
-    <button id="next" class="next" type="button" hidden>次の問題へ</button>
+      <div id="choices" class="choices"></div>
+
+      <p id="result" class="result" hidden></p>
+      <p class="source-link"><a id="source" href="#" target="_blank" rel="noopener" hidden></a></p>
+      <button id="next" class="primary" type="button" hidden>次の問題へ</button>
+    </section>
+
+    <!-- 結果画面 -->
+    <section id="result-screen" hidden>
+      <p id="final-score" class="final-score"></p>
+      <p class="rank">称号：<strong id="rank"></strong></p>
+
+      <ol id="history" class="history"></ol>
+
+      <div class="actions">
+        <a id="share" class="button share" href="#" target="_blank" rel="noopener">X でシェア</a>
+        <button id="retry" class="primary" type="button">もう一度遊ぶ</button>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">
