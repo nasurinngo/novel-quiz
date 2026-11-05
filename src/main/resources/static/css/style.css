@@ -1,0 +1,159 @@
+:root {
+  --text: #222;
+  --muted: #666;
+  --border: #ddd;
+  --bg: #fafaf7;
+  --card: #fff;
+  --accent: #2f5d8a;
+  --correct: #2e7d32;
+  --correct-bg: #e8f5e9;
+  --wrong: #c62828;
+  --wrong-bg: #ffebee;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 0 16px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", sans-serif;
+  line-height: 1.6;
+}
+
+.site-header,
+.quiz,
+.site-footer {
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.site-header {
+  padding: 32px 0 8px;
+}
+
+.site-header h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.lead {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.toolbar select {
+  margin-left: 4px;
+  padding: 4px 8px;
+  font-size: 1rem;
+}
+
+.score {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* 書き出し本文。原文の改行を活かし、明朝体で読ませる */
+.opening {
+  margin: 0 0 24px;
+  padding: 24px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", serif;
+  font-size: 1.15rem;
+  line-height: 2;
+  white-space: pre-wrap;
+}
+
+.choices {
+  display: grid;
+  gap: 8px;
+}
+
+.choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  padding: 12px 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.choice:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.choice:disabled {
+  cursor: default;
+}
+
+.choice-title {
+  font-weight: bold;
+}
+
+.choice-author {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.choice.is-correct {
+  border-color: var(--correct);
+  background: var(--correct-bg);
+}
+
+.choice.is-wrong {
+  border-color: var(--wrong);
+  background: var(--wrong-bg);
+}
+
+.result {
+  margin: 24px 0 8px;
+  font-weight: bold;
+}
+
+.result.is-correct {
+  color: var(--correct);
+}
+
+.result.is-wrong {
+  color: var(--wrong);
+}
+
+.next {
+  padding: 10px 24px;
+  background: var(--accent);
+  border: none;
+  border-radius: 8px;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.site-footer {
+  padding: 48px 0 24px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.site-footer a {
+  color: inherit;
+}

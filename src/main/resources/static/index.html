@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>小説書き出しクイズ</title>
+  <meta name="description" content="名作小説の書き出しを読んで、作品名と著者を当てる4択クイズ。">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <h1>小説書き出しクイズ</h1>
+    <p class="lead">この書き出しの作品は？</p>
+  </header>
+
+  <main class="quiz">
+    <div class="toolbar">
+      <label>
+        難易度
+        <select id="difficulty">
+          <option value="">すべて</option>
+          <option value="1">初級</option>
+          <option value="2">中級</option>
+          <option value="3">上級</option>
+        </select>
+      </label>
+      <p id="score" class="score">0問中 0問正解</p>
+    </div>
+
+    <blockquote id="opening" class="opening">読み込み中…</blockquote>
+
+    <div id="choices" class="choices"></div>
+
+    <p id="result" class="result" hidden></p>
+    <button id="next" class="next" type="button" hidden>次の問題へ</button>
+  </main>
+
+  <footer class="site-footer">
+    <p>本文の出典：<a href="https://www.aozora.gr.jp/">青空文庫</a></p>
+  </footer>
+
+  <script src="/js/quiz.js"></script>
+</body>
+</html>
