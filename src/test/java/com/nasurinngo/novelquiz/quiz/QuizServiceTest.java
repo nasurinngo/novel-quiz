@@ -69,6 +69,26 @@ class QuizServiceTest {
     }
 
     @Test
+    void createQuestion_sometimesIncludesDecoy_andDecoyIsWrong() {
+        // 確率 1/2 なので、40問あればダミーが1度も出ない確率は 1兆分の1 程度
+        QuizQuestion withDecoy = null;
+        for (int i = 0; i < 40 && withDecoy == null; i++) {
+            QuizQuestion q = quizService.createQuestion(null, List.of());
+            assertThat(q.choices()).hasSize(QuizService.CHOICE_COUNT)
+                    .extracting(QuizChoice::workId).doesNotHaveDuplicates();
+            if (q.choices().stream().anyMatch(c -> c.workId() < 0)) {
+                withDecoy = q;
+            }
+        }
+        assertThat(withDecoy).isNotNull();
+        assertThat(withDecoy.choices()).filteredOn(c -> c.workId() < 0).hasSize(1);
+
+        long decoyId = withDecoy.choices().stream()
+                .filter(c -> c.workId() < 0).findFirst().orElseThrow().workId();
+        assertThat(quizService.answer(withDecoy.token(), decoyId).correct()).isFalse();
+    }
+
+    @Test
     void mask_hidesTitleAndExtraWords() {
         String rashomon = QuizService.mask(workRepository.findBySlug("rashomon").orElseThrow());
         assertThat(rashomon).doesNotContain("羅生門").contains("、○○の下で");

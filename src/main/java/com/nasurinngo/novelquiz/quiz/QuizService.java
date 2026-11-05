@@ -6,10 +6,13 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.ThreadLocalRandom;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.nasurinngo.novelquiz.work.DecoyWork;
+import com.nasurinngo.novelquiz.work.DecoyWorkRepository;
 import com.nasurinngo.novelquiz.work.Work;
 import com.nasurinngo.novelquiz.work.WorkRepository;
 
@@ -20,11 +23,17 @@ public class QuizService {
 
     static final int CHOICE_COUNT = 4;
 
+    // 不正解の選択肢の1つをダミー作品にする確率
+    static final double DECOY_RATE = 0.5;
+
     private final WorkRepository workRepository;
+    private final DecoyWorkRepository decoyWorkRepository;
     private final QuizTokenCodec tokenCodec;
 
-    public QuizService(WorkRepository workRepository, QuizTokenCodec tokenCodec) {
+    public QuizService(WorkRepository workRepository, DecoyWorkRepository decoyWorkRepository,
+            QuizTokenCodec tokenCodec) {
         this.workRepository = workRepository;
+        this.decoyWorkRepository = decoyWorkRepository;
         this.tokenCodec = tokenCodec;
     }
 
@@ -37,14 +46,19 @@ public class QuizService {
                 .or(() -> pickAnswer(difficulty, List.of()))
                 .orElseThrow(() -> new IllegalStateException("出題できる作品がありません"));
 
-        List<Work> works = new ArrayList<>(workRepository.findRandomExcluding(answer.getId(), CHOICE_COUNT - 1));
-        works.add(answer);
-        Collections.shuffle(works);
+        Optional<DecoyWork> decoy = (ThreadLocalRandom.current().nextDouble() < DECOY_RATE)
+                ? decoyWorkRepository.findRandom()
+                : Optional.empty();
+        int otherWorkCount = CHOICE_COUNT - 1 - (decoy.isPresent() ? 1 : 0);
 
-        return new QuizQuestion(
-                tokenCodec.encode(answer.getId()),
-                mask(answer),
-                works.stream().map(QuizChoice::from).toList());
+        List<QuizChoice> choices = new ArrayList<>();
+        choices.add(QuizChoice.from(answer));
+        workRepository.findRandomExcluding(answer.getId(), otherWorkCount)
+                .forEach(w -> choices.add(QuizChoice.from(w)));
+        decoy.ifPresent(d -> choices.add(QuizChoice.from(d)));
+        Collections.shuffle(choices);
+
+        return new QuizQuestion(tokenCodec.encode(answer.getId()), mask(answer), choices);
     }
 
     public AnswerResult answer(String token, long choiceWorkId) {
