@@ -15,6 +15,11 @@
   box-sizing: border-box;
 }
 
+/* display を指定したクラスより hidden 属性を優先させる（これがないとボタンが消えない） */
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
   padding: 0 16px;
@@ -131,8 +136,9 @@ body {
   box-shadow: 0 0 0 1px var(--accent);
 }
 
-.submit {
+.action {
   margin-top: 16px;
+  min-width: 10em;
 }
 
 .primary:disabled {
@@ -151,7 +157,7 @@ body {
 }
 
 .result {
-  margin: 24px 0 8px;
+  margin: 16px 0 8px;
   font-weight: bold;
 }
 

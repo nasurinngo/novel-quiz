@@ -23,10 +23,9 @@ const el = {
   score: document.getElementById('score'),
   opening: document.getElementById('opening'),
   choices: document.getElementById('choices'),
-  submit: document.getElementById('submit'),
+  action: document.getElementById('action'),
   result: document.getElementById('result'),
   source: document.getElementById('source'),
-  next: document.getElementById('next'),
   finalScore: document.getElementById('final-score'),
   rank: document.getElementById('rank'),
   history: document.getElementById('history'),
@@ -36,7 +35,8 @@ const el = {
 
 const state = {
   token: null,
-  answered: false,
+  // action ボタンの役割。'answer'（答える）か 'next'（次へ進む）
+  mode: 'answer',
   // 選択中（まだ回答していない）の作品 id
   selectedId: null,
   // このセットで回答した問題 { correct, answer, sourceUrl }
@@ -51,6 +51,12 @@ function showScreen(screen) {
   }
 }
 
+function setAction(mode, label, enabled) {
+  state.mode = mode;
+  el.action.textContent = label;
+  el.action.disabled = !enabled;
+}
+
 function startSet() {
   state.history = [];
   showScreen(el.quizScreen);
@@ -58,13 +64,10 @@ function startSet() {
 }
 
 async function loadQuestion() {
-  state.answered = false;
   state.selectedId = null;
-  el.submit.disabled = true;
-  el.submit.hidden = false;
+  setAction('answer', '答える', false);
   el.result.hidden = true;
   el.source.hidden = true;
-  el.next.hidden = true;
   el.choices.replaceChildren();
   el.opening.textContent = '読み込み中…';
   updateStatus();
@@ -122,16 +125,12 @@ function select(workId) {
   for (const b of el.choices.querySelectorAll('.choice')) {
     b.classList.toggle('is-selected', b.dataset.workId === String(workId));
   }
-  el.submit.disabled = false;
+  setAction('answer', '答える', true);
 }
 
 async function answer(workId) {
-  // 連打で二重に回答しないように
-  if (state.answered || workId === null) {
-    return;
-  }
-  state.answered = true;
-  el.submit.hidden = true;
+  // 通信中に連打されても二重に回答しないよう、まずボタンを止める
+  el.action.disabled = true;
   const buttons = [...el.choices.querySelectorAll('.choice')];
   buttons.forEach((b) => {
     b.disabled = true;
@@ -198,9 +197,8 @@ function showResult(message, correct, nextLabel) {
   el.result.classList.toggle('is-correct', correct === true);
   el.result.classList.toggle('is-wrong', correct === false);
   el.result.hidden = false;
-  el.next.textContent = nextLabel;
-  el.next.hidden = false;
-  el.next.focus();
+  setAction('next', nextLabel, true);
+  el.action.focus();
 }
 
 function showFinalResult() {
@@ -248,10 +246,12 @@ function createHistoryItem(h) {
 
 el.start.addEventListener('click', startSet);
 
-el.submit.addEventListener('click', () => answer(state.selectedId));
-
-el.next.addEventListener('click', () => {
-  if (state.history.length >= QUESTIONS_PER_SET) {
+el.action.addEventListener('click', () => {
+  if (state.mode === 'answer') {
+    if (state.selectedId !== null) {
+      answer(state.selectedId);
+    }
+  } else if (state.history.length >= QUESTIONS_PER_SET) {
     showFinalResult();
   } else {
     loadQuestion();
