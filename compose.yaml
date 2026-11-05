@@ -1,0 +1,15 @@
+# ローカル開発用の PostgreSQL（docker compose up -d で起動）
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: novelquiz
+      POSTGRES_USER: novelquiz
+      POSTGRES_PASSWORD: novelquiz # ローカル専用。本番では使わない
+    ports:
+      - "5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql # コンテナを消してもデータを残す
+
+volumes:
+  db-data:
