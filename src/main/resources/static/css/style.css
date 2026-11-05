@@ -99,10 +99,12 @@ body {
   gap: 8px;
 }
 
+/* 左に番号、右に作品名と著者の2段 */
 .choice {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 12px;
+  align-items: center;
   width: 100%;
   padding: 12px 16px;
   background: var(--card);
@@ -122,6 +124,18 @@ body {
   cursor: default;
 }
 
+.choice-key {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 1.8em;
+  height: 1.8em;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
 .choice-title {
   font-weight: bold;
 }
@@ -129,6 +143,17 @@ body {
 .choice-author {
   color: var(--muted);
   font-size: 0.9rem;
+}
+
+/* タッチ操作の端末（スマホなど）ではキー番号は不要 */
+@media (hover: none) {
+  .choice {
+    grid-template-columns: 1fr;
+  }
+
+  .choice-key {
+    display: none;
+  }
 }
 
 .choice.is-selected {

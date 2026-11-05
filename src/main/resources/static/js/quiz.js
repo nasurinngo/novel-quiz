@@ -100,11 +100,16 @@ function updateStatus() {
   el.score.textContent = `${correct}問正解`;
 }
 
-function createChoiceButton(choice) {
+function createChoiceButton(choice, index) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'choice';
   button.dataset.workId = choice.workId;
+
+  // キーボードで選ぶときの番号
+  const key = document.createElement('span');
+  key.className = 'choice-key';
+  key.textContent = index + 1;
 
   const title = document.createElement('span');
   title.className = 'choice-title';
@@ -114,7 +119,7 @@ function createChoiceButton(choice) {
   author.className = 'choice-author';
   author.textContent = choice.authorName;
 
-  button.append(title, author);
+  button.append(key, title, author);
   button.addEventListener('click', () => select(choice.workId));
   return button;
 }
@@ -259,6 +264,26 @@ el.action.addEventListener('click', () => {
 });
 
 el.retry.addEventListener('click', () => showScreen(el.startScreen));
+
+// キーボード操作：1〜4 で選択、Enter で「答える／次へ」
+document.addEventListener('keydown', (e) => {
+  if (el.quizScreen.hidden || e.isComposing || e.ctrlKey || e.altKey || e.metaKey) {
+    return;
+  }
+  if (e.key === 'Enter') {
+    // ボタンにフォーカスがあると Enter で二重にクリックされるので、標準の動作は止める
+    e.preventDefault();
+    if (!el.action.disabled) {
+      el.action.click();
+    }
+    return;
+  }
+  const index = Number(e.key) - 1;
+  const buttons = el.choices.querySelectorAll('.choice');
+  if (state.mode === 'answer' && index >= 0 && index < buttons.length && !buttons[index].disabled) {
+    buttons[index].click();
+  }
+});
 
 el.difficulty.addEventListener('change', () => {
   // 難易度が変わったら出題範囲も変わるので、記録をリセット
