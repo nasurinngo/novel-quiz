@@ -1,5 +1,10 @@
 package com.nasurinngo.novelquiz.work;
 
+import java.util.List;
+
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -37,6 +42,10 @@ public class Work {
     private String synopsis;
 
     private String highlights;
+
+    // PostgreSQL の配列型（TEXT[]）
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    private List<String> maskedWords;
 
     protected Work() {
     }
@@ -79,5 +88,9 @@ public class Work {
 
     public String getHighlights() {
         return highlights;
+    }
+
+    public List<String> getMaskedWords() {
+        return maskedWords;
     }
 }

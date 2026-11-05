@@ -44,6 +44,20 @@ class QuizControllerTest {
     }
 
     @Test
+    void getQuiz_acceptsExcludeList() throws Exception {
+        mockMvc.perform(get("/api/quiz").param("exclude", "1,2,3"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void getQuiz_rejectsTooLongExcludeList() throws Exception {
+        String ids = String.join(",", java.util.Collections.nCopies(101, "1"));
+
+        mockMvc.perform(get("/api/quiz").param("exclude", ids))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void postAnswer_correct() throws Exception {
         String token = tokenCodec.encode(1);
 
@@ -53,7 +67,9 @@ class QuizControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.correct").value(true))
                 .andExpect(jsonPath("$.answer.workId").value(1))
-                .andExpect(jsonPath("$.slug").isNotEmpty());
+                .andExpect(jsonPath("$.slug").isNotEmpty())
+                .andExpect(jsonPath("$.openingText").isNotEmpty())
+                .andExpect(jsonPath("$.sourceUrl").isNotEmpty());
     }
 
     @Test

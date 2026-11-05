@@ -138,6 +138,14 @@ body {
   color: var(--wrong);
 }
 
+.source-link {
+  margin: 0 0 16px;
+}
+
+.source-link a {
+  color: var(--accent);
+}
+
 .next {
   padding: 10px 24px;
   background: var(--accent);

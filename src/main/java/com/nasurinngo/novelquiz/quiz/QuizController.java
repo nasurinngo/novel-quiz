@@ -1,8 +1,11 @@
 package com.nasurinngo.novelquiz.quiz;
 
+import java.util.List;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -24,9 +27,12 @@ public class QuizController {
         this.quizService = quizService;
     }
 
+    // exclude は出題済みの作品 id（カンマ区切り）。URL が長くなりすぎないよう上限を設ける
     @GetMapping
-    public QuizQuestion question(@RequestParam(required = false) @Min(1) @Max(3) Short difficulty) {
-        return quizService.createQuestion(difficulty);
+    public QuizQuestion question(
+            @RequestParam(required = false) @Min(1) @Max(3) Short difficulty,
+            @RequestParam(required = false) @Size(max = 100) List<Long> exclude) {
+        return quizService.createQuestion(difficulty, exclude == null ? List.of() : exclude);
     }
 
     @PostMapping("/answer")

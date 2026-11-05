@@ -6,6 +6,7 @@ const el = {
   opening: document.getElementById('opening'),
   choices: document.getElementById('choices'),
   result: document.getElementById('result'),
+  source: document.getElementById('source'),
   next: document.getElementById('next'),
 };
 
@@ -14,18 +15,27 @@ const state = {
   answered: false,
   total: 0,
   correct: 0,
+  // 出題済みの作品 id。サーバーに送って同じ作品を避けてもらう
+  seen: new Set(),
 };
 
 async function loadQuestion() {
   state.answered = false;
   el.result.hidden = true;
+  el.source.hidden = true;
   el.next.hidden = true;
   el.choices.replaceChildren();
   el.opening.textContent = '読み込み中…';
 
-  const query = el.difficulty.value ? `?difficulty=${el.difficulty.value}` : '';
+  const params = new URLSearchParams();
+  if (el.difficulty.value) {
+    params.set('difficulty', el.difficulty.value);
+  }
+  if (state.seen.size > 0) {
+    params.set('exclude', [...state.seen].join(','));
+  }
   try {
-    const res = await fetch(`/api/quiz${query}`);
+    const res = await fetch(`/api/quiz?${params}`);
     if (!res.ok) {
       throw new Error(`HTTP ${res.status}`);
     }
@@ -85,6 +95,19 @@ async function answer(workId) {
     return;
   }
 
+  // 出題済みの作品がまた出た＝サーバー側で一巡した。記録をリセットする
+  if (state.seen.has(result.answer.workId)) {
+    state.seen.clear();
+  }
+  state.seen.add(result.answer.workId);
+
+  // 伏字を外して原文を見せる
+  el.opening.textContent = result.openingText;
+
+  el.source.href = result.sourceUrl;
+  el.source.textContent = `『${result.answer.title}』を青空文庫で読む`;
+  el.source.hidden = false;
+
   const answerId = String(result.answer.workId);
   for (const b of buttons) {
     if (b.dataset.workId === answerId) {
@@ -114,6 +137,10 @@ function showResult(message, correct) {
 }
 
 el.next.addEventListener('click', loadQuestion);
-el.difficulty.addEventListener('change', loadQuestion);
+el.difficulty.addEventListener('change', () => {
+  // 難易度が変わったら出題範囲も変わるので、記録をリセット
+  state.seen.clear();
+  loadQuestion();
+});
 
 loadQuestion();

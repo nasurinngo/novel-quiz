@@ -1,7 +1,9 @@
 package com.nasurinngo.novelquiz.quiz;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -26,12 +28,14 @@ public class QuizService {
         this.tokenCodec = tokenCodec;
     }
 
-    /** difficulty が null なら全難易度から出題する */
-    public QuizQuestion createQuestion(Short difficulty) {
-        Optional<Work> picked = (difficulty == null)
-                ? workRepository.findRandom()
-                : workRepository.findRandomByDifficulty(difficulty);
-        Work answer = picked.orElseThrow(() -> new IllegalStateException("出題できる作品がありません"));
+    /**
+     * difficulty が null なら全難易度から出題する。
+     * excludedIds（出題済み）は避けるが、全部出し切っていたら避けずに選ぶ（一巡）。
+     */
+    public QuizQuestion createQuestion(Short difficulty, Collection<Long> excludedIds) {
+        Work answer = pickAnswer(difficulty, excludedIds)
+                .or(() -> pickAnswer(difficulty, List.of()))
+                .orElseThrow(() -> new IllegalStateException("出題できる作品がありません"));
 
         List<Work> works = new ArrayList<>(workRepository.findRandomExcluding(answer.getId(), CHOICE_COUNT - 1));
         works.add(answer);
@@ -39,7 +43,7 @@ public class QuizService {
 
         return new QuizQuestion(
                 tokenCodec.encode(answer.getId()),
-                answer.getOpeningText(),
+                mask(answer),
                 works.stream().map(QuizChoice::from).toList());
     }
 
@@ -47,6 +51,36 @@ public class QuizService {
         long answerId = tokenCodec.decode(token);
         Work answer = workRepository.findById(answerId).orElseThrow(InvalidQuizTokenException::new);
 
-        return new AnswerResult(choiceWorkId == answerId, QuizChoice.from(answer), answer.getSlug());
+        return new AnswerResult(
+                choiceWorkId == answerId,
+                QuizChoice.from(answer),
+                answer.getSlug(),
+                answer.getOpeningText(),
+                answer.getSourceUrl());
+    }
+
+    private Optional<Work> pickAnswer(Short difficulty, Collection<Long> excludedIds) {
+        if (excludedIds.isEmpty()) {
+            return (difficulty == null)
+                    ? workRepository.findRandom()
+                    : workRepository.findRandomByDifficulty(difficulty);
+        }
+        return (difficulty == null)
+                ? workRepository.findRandomNotIn(excludedIds)
+                : workRepository.findRandomByDifficultyNotIn(difficulty, excludedIds);
+    }
+
+    /** 書き出しの中の作品名と、作品ごとに指定した語を ○ で伏せる */
+    static String mask(Work work) {
+        List<String> words = new ArrayList<>(work.getMaskedWords());
+        words.add(work.getTitle());
+        // 長い語から置換する（短い語が長い語の一部を先に壊さないように）
+        words.sort(Comparator.comparingInt(String::length).reversed());
+
+        String text = work.getOpeningText();
+        for (String word : words) {
+            text = text.replace(word, "○".repeat(word.length()));
+        }
+        return text;
     }
 }

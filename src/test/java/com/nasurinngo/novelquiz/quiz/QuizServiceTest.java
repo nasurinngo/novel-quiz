@@ -3,10 +3,13 @@ package com.nasurinngo.novelquiz.quiz;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
+import com.nasurinngo.novelquiz.work.Work;
 import com.nasurinngo.novelquiz.work.WorkRepository;
 
 @SpringBootTest
@@ -23,7 +26,7 @@ class QuizServiceTest {
 
     @Test
     void createQuestion_hasFourDistinctChoicesIncludingAnswer() {
-        QuizQuestion question = quizService.createQuestion(null);
+        QuizQuestion question = quizService.createQuestion(null, List.of());
         long answerId = tokenCodec.decode(question.token());
 
         assertThat(question.choices()).hasSize(QuizService.CHOICE_COUNT);
@@ -31,20 +34,62 @@ class QuizServiceTest {
                 .doesNotHaveDuplicates()
                 .contains(answerId);
         assertThat(question.openingText())
-                .isEqualTo(workRepository.findById(answerId).orElseThrow().getOpeningText());
+                .isEqualTo(QuizService.mask(workRepository.findById(answerId).orElseThrow()));
     }
 
     @Test
     void createQuestion_withDifficulty_picksAnswerOfThatDifficulty() {
-        QuizQuestion question = quizService.createQuestion((short) 3);
+        QuizQuestion question = quizService.createQuestion((short) 3, List.of());
         long answerId = tokenCodec.decode(question.token());
 
         assertThat(workRepository.findById(answerId).orElseThrow().getDifficulty()).isEqualTo((short) 3);
     }
 
     @Test
+    void createQuestion_avoidsExcludedWorks() {
+        List<Long> level3Ids = workRepository.findAll().stream()
+                .filter(w -> w.getDifficulty() == 3)
+                .map(Work::getId)
+                .toList();
+        Long remaining = level3Ids.get(0);
+        List<Long> excluded = level3Ids.subList(1, level3Ids.size());
+
+        QuizQuestion question = quizService.createQuestion((short) 3, excluded);
+
+        assertThat(tokenCodec.decode(question.token())).isEqualTo(remaining);
+    }
+
+    @Test
+    void createQuestion_whenAllExcluded_startsOver() {
+        List<Long> allIds = workRepository.findAll().stream().map(Work::getId).toList();
+
+        QuizQuestion question = quizService.createQuestion(null, allIds);
+
+        assertThat(allIds).contains(tokenCodec.decode(question.token()));
+    }
+
+    @Test
+    void mask_hidesTitleAndExtraWords() {
+        String rashomon = QuizService.mask(workRepository.findBySlug("rashomon").orElseThrow());
+        assertThat(rashomon).doesNotContain("羅生門").contains("○○○の下で");
+
+        String melos = QuizService.mask(workRepository.findBySlug("hashire-merosu").orElseThrow());
+        assertThat(melos).doesNotContain("メロス").startsWith("○○○は激怒した。");
+    }
+
+    @Test
+    void answer_returnsUnmaskedOpeningAndSource() {
+        Work rashomon = workRepository.findBySlug("rashomon").orElseThrow();
+
+        AnswerResult result = quizService.answer(tokenCodec.encode(rashomon.getId()), rashomon.getId());
+
+        assertThat(result.openingText()).contains("羅生門の下で");
+        assertThat(result.sourceUrl()).startsWith("https://www.aozora.gr.jp/");
+    }
+
+    @Test
     void answer_correctChoice() {
-        QuizQuestion question = quizService.createQuestion(null);
+        QuizQuestion question = quizService.createQuestion(null, List.of());
         long answerId = tokenCodec.decode(question.token());
 
         AnswerResult result = quizService.answer(question.token(), answerId);
@@ -56,7 +101,7 @@ class QuizServiceTest {
 
     @Test
     void answer_wrongChoice_stillTellsTheAnswer() {
-        QuizQuestion question = quizService.createQuestion(null);
+        QuizQuestion question = quizService.createQuestion(null, List.of());
         long answerId = tokenCodec.decode(question.token());
         long wrongId = question.choices().stream()
                 .mapToLong(QuizChoice::workId)
