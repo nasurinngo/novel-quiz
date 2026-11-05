@@ -71,10 +71,10 @@ class QuizServiceTest {
     @Test
     void mask_hidesTitleAndExtraWords() {
         String rashomon = QuizService.mask(workRepository.findBySlug("rashomon").orElseThrow());
-        assertThat(rashomon).doesNotContain("羅生門").contains("○○○の下で");
+        assertThat(rashomon).doesNotContain("羅生門").contains("、○○の下で");
 
         String melos = QuizService.mask(workRepository.findBySlug("hashire-merosu").orElseThrow());
-        assertThat(melos).doesNotContain("メロス").startsWith("○○○は激怒した。");
+        assertThat(melos).doesNotContain("メロス").startsWith("○○は激怒した。");
     }
 
     @Test

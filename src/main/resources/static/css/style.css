@@ -126,6 +126,20 @@ body {
   font-size: 0.9rem;
 }
 
+.choice.is-selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.submit {
+  margin-top: 16px;
+}
+
+.primary:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .choice.is-correct {
   border-color: var(--correct);
   background: var(--correct-bg);

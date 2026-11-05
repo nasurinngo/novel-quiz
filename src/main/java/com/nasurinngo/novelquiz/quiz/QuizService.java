@@ -70,7 +70,10 @@ public class QuizService {
                 : workRepository.findRandomByDifficultyNotIn(difficulty, excludedIds);
     }
 
-    /** 書き出しの中の作品名と、作品ごとに指定した語を ○ で伏せる */
+    // 伏字は語の長さによらず固定（文字数から答えを推測されないように）
+    static final String MASK = "○○";
+
+    /** 書き出しの中の作品名と、作品ごとに指定した語を伏字にする */
     static String mask(Work work) {
         List<String> words = new ArrayList<>(work.getMaskedWords());
         words.add(work.getTitle());
@@ -79,7 +82,7 @@ public class QuizService {
 
         String text = work.getOpeningText();
         for (String word : words) {
-            text = text.replace(word, "○".repeat(word.length()));
+            text = text.replace(word, MASK);
         }
         return text;
     }

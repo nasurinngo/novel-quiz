@@ -23,6 +23,7 @@ const el = {
   score: document.getElementById('score'),
   opening: document.getElementById('opening'),
   choices: document.getElementById('choices'),
+  submit: document.getElementById('submit'),
   result: document.getElementById('result'),
   source: document.getElementById('source'),
   next: document.getElementById('next'),
@@ -36,6 +37,8 @@ const el = {
 const state = {
   token: null,
   answered: false,
+  // 選択中（まだ回答していない）の作品 id
+  selectedId: null,
   // このセットで回答した問題 { correct, answer, sourceUrl }
   history: [],
   // 出題済みの作品 id。セットをまたいで引き継ぎ、サーバーに送って同じ作品を避けてもらう
@@ -56,6 +59,9 @@ function startSet() {
 
 async function loadQuestion() {
   state.answered = false;
+  state.selectedId = null;
+  el.submit.disabled = true;
+  el.submit.hidden = false;
   el.result.hidden = true;
   el.source.hidden = true;
   el.next.hidden = true;
@@ -106,18 +112,31 @@ function createChoiceButton(choice) {
   author.textContent = choice.authorName;
 
   button.append(title, author);
-  button.addEventListener('click', () => answer(choice.workId));
+  button.addEventListener('click', () => select(choice.workId));
   return button;
+}
+
+// 選ぶだけ（回答は「答える」ボタンで）。何度でも選び直せる
+function select(workId) {
+  state.selectedId = workId;
+  for (const b of el.choices.querySelectorAll('.choice')) {
+    b.classList.toggle('is-selected', b.dataset.workId === String(workId));
+  }
+  el.submit.disabled = false;
 }
 
 async function answer(workId) {
   // 連打で二重に回答しないように
-  if (state.answered) {
+  if (state.answered || workId === null) {
     return;
   }
   state.answered = true;
+  el.submit.hidden = true;
   const buttons = [...el.choices.querySelectorAll('.choice')];
-  buttons.forEach((b) => { b.disabled = true; });
+  buttons.forEach((b) => {
+    b.disabled = true;
+    b.classList.remove('is-selected');
+  });
 
   let result;
   try {
@@ -228,6 +247,8 @@ function createHistoryItem(h) {
 }
 
 el.start.addEventListener('click', startSet);
+
+el.submit.addEventListener('click', () => answer(state.selectedId));
 
 el.next.addEventListener('click', () => {
   if (state.history.length >= QUESTIONS_PER_SET) {
