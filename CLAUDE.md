@@ -13,7 +13,7 @@
   - 費用・会員登録・PC やサーバーへの影響がある操作は、事前に説明して許可を取る
 
 ## 技術スタック
-- バックエンド: Java 21 / Spring Boot（Initializr の最新安定版）
+- バックエンド: Java 25（Eclipse Temurin）/ Spring Boot（Initializr の最新安定版）
   - 依存: Spring Web, Spring Data JPA, PostgreSQL Driver, Flyway, Validation
 - DB: PostgreSQL（ローカルは Docker で起動）
 - フロント: `src/main/resources/static` の HTML + JavaScript（jar ひとつでデプロイできる構成）
