@@ -1,0 +1,27 @@
+# 本番サーバー用の systemd 設定。/etc/systemd/system/novel-quiz.service に置く
+[Unit]
+Description=Novel Quiz (Spring Boot)
+After=network.target postgresql.service
+Requires=postgresql.service
+
+[Service]
+User=novelquiz
+Group=novelquiz
+# DB のパスワードなどはサーバー上のこのファイルにだけ置く（Git には入れない）
+EnvironmentFile=/etc/novel-quiz/novel-quiz.env
+WorkingDirectory=/opt/novel-quiz
+# メモリ 2GB のサーバーで PostgreSQL と同居するので、Java のヒープは 512MB までに抑える
+ExecStart=/usr/bin/java -Xms256m -Xmx512m -jar /opt/novel-quiz/novel-quiz.jar
+# Java は SIGTERM で終了すると 143 を返すので、正常終了として扱う
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=5
+
+# アプリが乗っ取られても OS を書き換えられないようにする
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
