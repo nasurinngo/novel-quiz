@@ -35,6 +35,9 @@ const el = {
   retry: document.getElementById('retry'),
 };
 
+// 出題済みとしてサーバーに送る作品 id の上限（QuizController の @Size(max = 100) と合わせる）
+const MAX_EXCLUDE = 100;
+
 const state = {
   token: null,
   // action ボタンの役割。'answer'（答える）か 'next'（次へ進む）
@@ -85,7 +88,8 @@ async function loadQuestion() {
     params.set('difficulty', el.difficulty.value);
   }
   if (state.seen.size > 0) {
-    params.set('exclude', [...state.seen].join(','));
+    // サーバーが受け付けるのは 100 件まで。作品が 100 を超えたら、新しい順に 100 件だけ送る
+    params.set('exclude', [...state.seen].slice(-MAX_EXCLUDE).join(','));
   }
   try {
     const res = await fetch(`/api/quiz?${params}`);
